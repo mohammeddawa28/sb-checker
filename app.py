@@ -3,9 +3,9 @@ import pdfplumber
 import re
 import pandas as pd
 
-st.set_page_config(page_title="SB vs Invoice Checker", layout="wide")
+st.set_page_config(page_title="Shipping Bill vs Sales Invoice Checker", layout="wide")
 st.title("🚢 Shipping Bill vs Sales Invoice Checker")
-st.write("Dono digital PDF files upload karein — bina kisi API ke turant check karein.")
+st.write("Upload both digital PDF documents below to instantly verify and identify discrepancies.")
 
 def extract_text(pdf_file):
     full_text = ""
@@ -22,19 +22,19 @@ def find_pattern(pattern, text):
 
 col1, col2 = st.columns(2)
 with col1:
-    inv_file = st.file_uploader("1. Sales Invoice Upload Karein (PDF)", type=["pdf"])
+    inv_file = st.file_uploader("1. Upload Sales Invoice (PDF)", type=["pdf"])
 with col2:
-    sb_file = st.file_uploader("2. Shipping Bill Upload Karein (PDF)", type=["pdf"])
+    sb_file = st.file_uploader("2. Upload Shipping Bill (PDF)", type=["pdf"])
 
 if st.button("Compare Documents", type="primary", use_container_width=True):
     if not inv_file or not sb_file:
-        st.warning("Kripya pehle dono PDF files upload karein.")
+        st.warning("Please upload both PDF files before comparing.")
     else:
         inv_text = extract_text(inv_file)
         sb_text = extract_text(sb_file)
 
         if not inv_text.strip() or not sb_text.strip():
-            st.error("Ye PDF scanned image lag rahi hai. Kripya original digital PDF upload karein.")
+            st.error("Unable to extract text. This appears to be a scanned image; please upload original digital PDFs.")
         else:
             checks = []
 
@@ -44,7 +44,7 @@ if st.button("Compare Documents", type="primary", use_container_width=True):
             sb_gst = find_pattern(gst_pattern, sb_text)
             checks.append(["GSTIN", inv_gst, sb_gst, "MATCH" if inv_gst == sb_gst and inv_gst != "Not Found" else "MISMATCH"])
 
-            # 2. Port Code Check (e.g., INBOM4, INNSA1)
+            # 2. Port Code Check
             port_pattern = r"\b(IN[A-Z]{3}[0-9]{1})\b"
             inv_port = find_pattern(port_pattern, inv_text)
             sb_port = find_pattern(port_pattern, sb_text)
@@ -86,8 +86,7 @@ if st.button("Compare Documents", type="primary", use_container_width=True):
             st.subheader("Comparison Result")
             st.dataframe(df.style.map(highlight_status, subset=['Status']), use_container_width=True)
 
-            with st.expander("📄 Extracted Raw Text Dekhein (Verification ke liye)"):
+            with st.expander("📄 View Extracted Raw Text (For Verification)"):
                 c1, c2 = st.columns(2)
                 c1.text_area("Sales Invoice Text", inv_text, height=200)
                 c2.text_area("Shipping Bill Text", sb_text, height=200)
-
