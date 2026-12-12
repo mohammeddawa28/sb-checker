@@ -65,13 +65,13 @@ if st.button("Compare & Verify Documents", type="primary", use_container_width=T
             s_ad = find_val(r"AD\s*CODE[:\s]*([0-9]{7})", sb_text)
             checks.append(["3. Bank AD Code", i_ad, s_ad, "MATCH" if i_ad == s_ad != "Not Found" else "MISMATCH"])
 
-            # 4. LUT ARN Number (Matches AD + 13 digits + 1 char anywhere in text)
-            lut_pat = r"\b(AD[0-9]{13}[A-Z0-9])\b"
+            # 4. LUT ARN Number (Fixed: AD + 12 digits + 1 letter = 15 chars)
+            lut_pat = r"\b(AD[0-9]{12}[A-Z0-9])\b"
             i_lut_no = find_val(lut_pat, inv_text)
             s_lut_no = find_val(lut_pat, sb_text)
             checks.append(["4. LUT ARN No.", i_lut_no, s_lut_no, "MATCH" if i_lut_no == s_lut_no != "Not Found" else "MISMATCH"])
 
-            # 5. Invoice Number (Looks for format like 2627-BME375)
+            # 5. Invoice Number
             i_inv = find_val(r"\b([0-9]{4}-[A-Z]{2,5}[0-9]+)\b", inv_text)
             s_inv_found = i_inv != "Not Found" and i_inv.lower() in sb_text.lower()
             checks.append(["5. Invoice Number", i_inv, i_inv if s_inv_found else "Not Found in SB", "MATCH" if s_inv_found else "MISMATCH"])
@@ -86,31 +86,31 @@ if st.button("Compare & Verify Documents", type="primary", use_container_width=T
             s_pod = i_pod if (i_pod != "Not Found" and i_pod in sb_text) else "Not Found"
             checks.append(["7. Port of Discharge", i_pod, s_pod, "MATCH" if i_pod == s_pod != "Not Found" else "MISMATCH"])
 
-            # 8. 8-Digit HSN Code (Ignores phone numbers with + or -)
+            # 8. 8-Digit HSN Code
             i_hsn_list = re.findall(r"(?<![+\-\d])([0-9]{8})(?![\-\d])", inv_text)
-            # Filter out IEC-like numbers starting with 0 if needed, pick valid HSN
             valid_hsns = [h for h in i_hsn_list if not h.startswith("0")]
             i_hsn = valid_hsns[0] if valid_hsns else "Not Found"
             s_hsn = i_hsn if (i_hsn != "Not Found" and i_hsn in sb_text) else "Not Found"
             checks.append(["8. 8-Digit HSN Code", i_hsn, s_hsn, "MATCH" if i_hsn == s_hsn != "Not Found" else "MISMATCH"])
 
-            # 9. Total Quantity (Matches Qty before PCS/UQC in SB, avoiding "5.")
+            # 9. Total Quantity
             i_qty = find_val(r"Total\s+([\d,.]+)\s+[\d,.]+", inv_text)
             s_qty = find_val(r"\b([\d,.]+)\s+(?:PCS|NOS|KGS|MTS|SET)\b", sb_text)
             qty_match = clean_num(i_qty) == clean_num(s_qty) and clean_num(i_qty) is not None
             checks.append(["9. Total Quantity", i_qty, s_qty, "MATCH" if qty_match else "MISMATCH"])
 
-            # 10. No. of Cartons / PKG
-            i_pkg = find_val(r"Net Weight\s+(\d+)\s+\d+\s+\d+", inv_text)
+            # 10. No. of Cartons / PKG (Fixed: Matches 3 numbers row: Cartons, Gross Wt, Net Wt)
+            wt_row = re.search(r"No of Cartons.*?(\d+)\s+(\d+)\s+(\d+)", inv_text, re.IGNORECASE | re.DOTALL)
+            i_pkg = wt_row.group(1) if wt_row else "Not Found"
             s_pkg = find_val(r"PKG\s+(\d+)", sb_text)
             checks.append(["10. No. of Cartons / PKG", i_pkg, s_pkg, "MATCH" if i_pkg == s_pkg != "Not Found" else "MISMATCH"])
 
             # 11. Gross Weight (KGS)
-            i_gwt = find_val(r"Net Weight\s+\d+\s+(\d+)\s+\d+", inv_text)
+            i_gwt = wt_row.group(2) if wt_row else "Not Found"
             s_gwt = find_val(r"G\.WT\s+KGS\s+(\d+)", sb_text)
             checks.append(["11. Gross Weight (KGS)", i_gwt, s_gwt, "MATCH" if i_gwt == s_gwt != "Not Found" else "MISMATCH"])
 
-            # 12. Invoice Value & Currency (Matches decimal value before USD in SB, avoiding "2.")
+            # 12. Invoice Value & Currency
             i_curr = find_val(r"\b(USD|EUR|GBP|INR|AED)\b", inv_text)
             s_curr = find_val(r"\b(USD|EUR|GBP|INR|AED)\b", sb_text)
             
